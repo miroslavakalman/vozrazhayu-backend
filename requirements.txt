@@ -1,0 +1,6 @@
+# Check the latest compatible versions at the first install and pin exact ones with pip-compile or `pip freeze`.
+Django>=5.0,<6.0
+djangorestframework>=3.15
+psycopg[binary]>=3.1
+redis>=5.0
+gunicorn>=22.0

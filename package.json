@@ -1,0 +1,8 @@
+{
+  "name": "vozrazhayu-backend",
+  "private": true,
+  "scripts": {
+    "build": "python -m unittest apps.content.tests.test_workflow -v",
+    "test": "python -m unittest apps.content.tests.test_workflow -v"
+  }
+}
