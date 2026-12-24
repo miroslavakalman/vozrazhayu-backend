@@ -41,6 +41,7 @@ def test_static_export_writes_published_acts_and_real_rating(tmp_path, settings)
         slug="published-act",
         title="Published act",
         kind=Act.KindChoices.ENACTED,
+        stage_step=Act.StageStepChoices.IN_FORCE,
         stage=Act.StageChoices.PUBLISHED,
     )
 
@@ -54,7 +55,8 @@ def test_static_export_writes_published_acts_and_real_rating(tmp_path, settings)
             "join_count": 0,
         }
     ]
-    assert (tmp_path / "acts" / "published-act.json").is_file()
+    published_act = json.loads((tmp_path / "acts" / "published-act.json").read_text(encoding="utf-8"))
+    assert published_act["stage_step"] == Act.StageStepChoices.IN_FORCE
     assert not (tmp_path / "acts" / "draft-act.json").exists()
     assert not (tmp_path / "acts" / "stale-act.json").exists()
     rating = json.loads((tmp_path / "rating.json").read_text(encoding="utf-8"))

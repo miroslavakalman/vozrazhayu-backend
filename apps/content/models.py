@@ -18,6 +18,14 @@ class Act(models.Model):
         READY = Stage.READY.value, "К публикации"
         PUBLISHED = Stage.PUBLISHED.value, "Опубликован"
 
+    class StageStepChoices(models.IntegerChoices):
+        INTRODUCED = 0, "Внесён"
+        FIRST_READING = 1, "1-е чтение"
+        AMENDMENTS = 2, "Поправки"
+        SECOND_THIRD_READINGS = 3, "2-е и 3-е чтения"
+        FEDERATION_COUNCIL = 4, "Совет Федерации и подпись"
+        IN_FORCE = 5, "Вступление в силу"
+
     # --- public content ---
     slug = models.SlugField(unique=True)
     title = models.CharField("Заголовок", max_length=160)
@@ -25,6 +33,13 @@ class Act(models.Model):
     kind = models.CharField(max_length=16, choices=KindChoices.choices, default=KindChoices.DISCUSSED)
     number = models.CharField("Номер", max_length=64, blank=True)
     adopting_body = models.CharField("Кто принял или внёс", max_length=200, blank=True)
+    stage_step = models.PositiveSmallIntegerField(
+        "Этап законопроекта",
+        choices=StageStepChoices.choices,
+        null=True,
+        blank=True,
+        help_text="Шаг публичной шкалы движения законопроекта; независим от редакционного этапа ниже.",
+    )
     stage_label = models.CharField("Стадия акта (текст)", max_length=120, blank=True)
     stage_date = models.DateField("Дата стадии", null=True, blank=True)
     discussion_deadline = models.DateField("Срок обсуждения", null=True, blank=True)

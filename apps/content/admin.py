@@ -40,8 +40,8 @@ def send_back(modeladmin, request, queryset):
 
 @admin.register(Act)
 class ActAdmin(admin.ModelAdmin):
-    list_display = ("title", "kind", "stage", "assignee", "due", "source_checked_at")
-    list_filter = ("stage", "kind", "assignee")
+    list_display = ("title", "kind", "stage_step", "stage", "assignee", "due", "source_checked_at")
+    list_filter = ("stage", "kind", "stage_step", "assignee")
     search_fields = ("title", "number", "slug")
     prepopulated_fields: ClassVar = {"slug": ("title",)}
     readonly_fields = ("stage", "stage_date", "published_at", "created_at", "updated_at")
@@ -60,7 +60,7 @@ class ActAdmin(admin.ModelAdmin):
             ),
         }),
         ("Изменения и последствия", {
-            "fields": ("stage_label", "stage_date", "discussion_deadline", "before_after", "money", "roles"),
+            "fields": ("stage_step", "stage_label", "stage_date", "discussion_deadline", "before_after", "money", "roles"),
         }),
         ("Адресат и источники", {
             "fields": ("destination", "source_url", "source_checked_at", "sources", "telegram_post"),

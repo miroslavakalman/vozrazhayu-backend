@@ -23,6 +23,7 @@ def test_admin_adds_act_card_with_arguments(client):
     assert form_response.status_code == 200
     assert "Основное" in form_response.content.decode()
     assert "Краткое объяснение" in form_response.content.decode()
+    assert "Этап законопроекта" in form_response.content.decode()
     assert "Аргументы" in form_response.content.decode()
 
     response = client.post(
@@ -31,6 +32,7 @@ def test_admin_adds_act_card_with_arguments(client):
             "slug": "new-draft-act",
             "title": "Новый проект",
             "kind": Act.KindChoices.DISCUSSED,
+            "stage_step": "1",
             "before_after": "[]",
             "money": "[]",
             "roles": "[]",
@@ -62,6 +64,7 @@ def test_admin_adds_act_card_with_arguments(client):
     assert response.status_code == 302
     act = Act.objects.get(slug="new-draft-act")
     assert act.stage == "draft"
+    assert act.stage_step == 1
     assert list(act.arguments.values_list("title", flat=True)) == ["Проверить предложение"]
     assert Argument.objects.filter(act=act).count() == 1
 

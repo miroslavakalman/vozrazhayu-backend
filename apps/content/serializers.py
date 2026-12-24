@@ -21,7 +21,7 @@ class PublishedActSerializer(serializers.ModelSerializer):
     class Meta:
         model = Act
         fields = (
-            "slug", "title", "official_title", "kind", "number", "adopting_body", "stage_label", "stage_date",
+            "slug", "title", "official_title", "kind", "number", "adopting_body", "stage_step", "stage_label", "stage_date",
             "discussion_deadline", "lead", "tldr", "before_after", "money", "roles", "unknowns", "destination",
             "sources", "source_url", "source_checked_at", "telegram_post", "arguments", "join_count",
             "published_at",

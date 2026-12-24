@@ -31,6 +31,14 @@ def test_api_lists_only_published_acts():
     assert [a["slug"] for a in res.json()] == ["pub"]
 
 
+def test_public_api_returns_admin_selected_stage_step():
+    make_act(slug="pub", stage="published", stage_step=1)
+
+    res = APIClient().get("/api/v1/acts/pub/")
+
+    assert res.json()["stage_step"] == 1
+
+
 def test_join_increments_counter_for_discussed_act():
     make_act(slug="pub", stage="published")
     client = APIClient()
