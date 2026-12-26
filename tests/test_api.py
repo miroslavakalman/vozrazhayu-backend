@@ -41,6 +41,23 @@ def test_public_api_returns_admin_selected_stage_step():
     assert res.json()["stage_step"] == 1
 
 
+def test_public_api_includes_topic_and_only_published_similar_acts():
+    act = make_act(slug="pub", stage="published", topic="Оборона и безопасность")
+    similar = make_act(slug="similar", title="Похожий акт", stage="published", kind="enacted", topic="Оборона")
+    draft = make_act(slug="draft-similar", stage="draft")
+    act.similar_acts.add(act, similar, draft)
+
+    response = APIClient().get("/api/v1/acts/pub/")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["topic"] == "Оборона и безопасность"
+    assert data["effective_date"] is None
+    assert [item["slug"] for item in data["similar_acts"]] == ["similar"]
+    assert data["similar_acts"][0]["topic"] == "Оборона"
+    assert data["similar_acts"][0]["effective_date"] is None
+
+
 @override_settings(JOIN_RATE_MODE="salted_hash")
 def test_join_blocks_rapid_duplicate_post_for_discussed_act():
     make_act(slug="pub", stage="published")

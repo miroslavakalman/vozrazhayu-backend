@@ -32,7 +32,15 @@ class Act(models.Model):
     official_title = models.TextField("Официальное название", blank=True)
     kind = models.CharField(max_length=16, choices=KindChoices.choices, default=KindChoices.DISCUSSED)
     number = models.CharField("Номер", max_length=64, blank=True)
+    topic = models.CharField("Тема", max_length=80, blank=True)
     adopting_body = models.CharField("Кто принял или внёс", max_length=200, blank=True)
+    similar_acts = models.ManyToManyField(
+        "self",
+        verbose_name="Похожие акты",
+        symmetrical=False,
+        blank=True,
+        related_name="similar_to",
+    )
     stage_step = models.PositiveSmallIntegerField(
         "Этап законопроекта",
         choices=StageStepChoices.choices,
@@ -42,6 +50,7 @@ class Act(models.Model):
     )
     stage_label = models.CharField("Стадия акта (текст)", max_length=120, blank=True)
     stage_date = models.DateField("Дата стадии", null=True, blank=True)
+    effective_date = models.DateField("Дата вступления в силу", null=True, blank=True)
     discussion_deadline = models.DateField("Срок обсуждения", null=True, blank=True)
     lead = models.TextField("Лид", max_length=400, blank=True)
     tldr_what = models.CharField("Что вводится", max_length=200, blank=True)

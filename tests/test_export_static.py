@@ -63,3 +63,33 @@ def test_static_export_writes_published_acts_and_real_rating(tmp_path, settings)
     assert rating["demo"] is False
     assert rating["agencies"][0]["total"] == 0
     assert rating["agencies"][0]["few_data"] is True
+
+
+def test_static_export_includes_topic_and_published_similar_acts(tmp_path, settings):
+    settings.EXPORT_DIR = tmp_path
+    act = Act.objects.create(
+        slug="published-act",
+        title="Published act",
+        kind=Act.KindChoices.DISCUSSED,
+        topic="Оборона и безопасность",
+        stage=Act.StageChoices.PUBLISHED,
+    )
+    similar = Act.objects.create(
+        slug="similar-act",
+        title="Similar act",
+        kind=Act.KindChoices.ENACTED,
+        topic="Оборона",
+        stage=Act.StageChoices.PUBLISHED,
+    )
+    draft = Act.objects.create(
+        slug="draft-similar-act",
+        title="Draft similar act",
+        stage=Act.StageChoices.DRAFT,
+    )
+    act.similar_acts.add(similar, draft)
+
+    call_command("export_static", stdout=StringIO())
+
+    exported = json.loads((tmp_path / "acts" / "published-act.json").read_text(encoding="utf-8"))
+    assert exported["topic"] == "Оборона и безопасность"
+    assert [item["slug"] for item in exported["similar_acts"]] == ["similar-act"]

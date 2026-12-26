@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from django import forms
 from django.contrib import admin, messages
 
 from .models import Act, Argument, AuditLog
@@ -13,6 +14,18 @@ class ArgumentInline(admin.TabularInline):
     verbose_name = "аргумент"
     verbose_name_plural = "Аргументы"
     fields = ("position", "title", "plain_text", "letter_text", "basis")
+
+
+class ActAdminForm(forms.ModelForm):
+    class Meta:
+        model = Act
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            field = self.fields["similar_acts"]
+            field.queryset = field.queryset.exclude(pk=self.instance.pk)
 
 
 def _move(modeladmin, request, queryset, step, use_note_as_comment):
@@ -40,17 +53,19 @@ def send_back(modeladmin, request, queryset):
 
 @admin.register(Act)
 class ActAdmin(admin.ModelAdmin):
-    list_display = ("title", "kind", "stage_step", "stage", "assignee", "due", "source_checked_at")
-    list_filter = ("stage", "kind", "stage_step", "assignee")
-    search_fields = ("title", "number", "slug")
+    form = ActAdminForm
+    list_display = ("title", "kind", "topic", "stage_step", "stage", "assignee", "due", "source_checked_at")
+    list_filter = ("stage", "kind", "topic", "stage_step", "assignee")
+    search_fields = ("title", "number", "topic", "slug")
     prepopulated_fields: ClassVar = {"slug": ("title",)}
     readonly_fields = ("stage", "stage_date", "published_at", "created_at", "updated_at")
     inlines: ClassVar = [ArgumentInline]
     actions: ClassVar = [advance, send_back]
+    filter_horizontal = ("similar_acts",)
     save_on_top = True
     fieldsets = (
         ("Основное", {
-            "fields": ("title", "slug", "kind", "official_title", "number", "adopting_body"),
+            "fields": ("title", "slug", "kind", "official_title", "number", "topic", "adopting_body"),
         }),
         ("Краткое объяснение", {
             "fields": (
@@ -60,10 +75,18 @@ class ActAdmin(admin.ModelAdmin):
             ),
         }),
         ("Изменения и последствия", {
-            "fields": ("stage_step", "stage_label", "stage_date", "discussion_deadline", "before_after", "money", "roles"),
+            "fields": (
+                "stage_step", "stage_label", "stage_date", "effective_date",
+                "discussion_deadline", "before_after", "money", "roles",
+            ),
+        }),
+        ("Навигация карточки", {
+            "fields": ("similar_acts",),
+            "description": "Выберите опубликованные акты по близкой теме. Черновики не показываются на сайте.",
         }),
         ("Адресат и источники", {
             "fields": ("destination", "source_url", "source_checked_at", "sources", "telegram_post"),
+            "description": "Карточки законопроектов СОЗД из списка источников автоматически отображаются на сайте отдельными плашками.",
         }),
         ("Проверка перед публикацией", {
             "fields": (
