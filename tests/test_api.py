@@ -2,6 +2,8 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.cache import cache
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.content.models import Act, Argument, AuditLog
@@ -39,11 +41,53 @@ def test_public_api_returns_admin_selected_stage_step():
     assert res.json()["stage_step"] == 1
 
 
-def test_join_increments_counter_for_discussed_act():
+@override_settings(JOIN_RATE_MODE="salted_hash")
+def test_join_blocks_rapid_duplicate_post_for_discussed_act():
     make_act(slug="pub", stage="published")
     client = APIClient()
+    cache.clear()
     assert client.post("/api/v1/acts/pub/join/").json()["join_count"] == 1
-    assert client.post("/api/v1/acts/pub/join/").json()["join_count"] == 2
+    assert client.post("/api/v1/acts/pub/join/").status_code == 429
+    assert client.get("/api/v1/acts/pub/").json()["join_count"] == 1
+
+
+@override_settings(JOIN_RATE_MODE="salted_hash")
+def test_join_throttle_ignores_untrusted_forwarded_for_header():
+    make_act(slug="pub", stage="published")
+    client = APIClient()
+    cache.clear()
+
+    first = client.post("/api/v1/acts/pub/join/", HTTP_X_FORWARDED_FOR="198.51.100.10")
+    second = client.post("/api/v1/acts/pub/join/", HTTP_X_FORWARDED_FOR="198.51.100.11")
+
+    assert first.status_code == 200
+    assert second.status_code == 429
+
+
+@override_settings(JOIN_RATE_MODE="salted_hash", JOIN_TRUSTED_PROXY_COUNT=1)
+def test_join_throttle_uses_forwarded_address_from_configured_proxy():
+    make_act(slug="pub", stage="published")
+    client = APIClient()
+    cache.clear()
+
+    first = client.post("/api/v1/acts/pub/join/", HTTP_X_FORWARDED_FOR="198.51.100.10")
+    second = client.post("/api/v1/acts/pub/join/", HTTP_X_FORWARDED_FOR="198.51.100.11")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+
+
+@override_settings(JOIN_RATE_MODE="global", JOIN_GLOBAL_RATE="1/hour")
+def test_global_join_throttle_limits_an_act_without_client_identifiers():
+    make_act(slug="pub", stage="published")
+    client = APIClient()
+    cache.clear()
+
+    first = client.post("/api/v1/acts/pub/join/", REMOTE_ADDR="198.51.100.10")
+    second = client.post("/api/v1/acts/pub/join/", REMOTE_ADDR="198.51.100.11")
+
+    assert first.status_code == 200
+    assert second.status_code == 429
 
 
 def test_join_rejected_for_enacted_act():

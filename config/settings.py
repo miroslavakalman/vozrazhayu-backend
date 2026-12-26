@@ -89,9 +89,12 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Public API: anonymous, JSON only, no cookies/sessions involved ---
-JOIN_RATE_MODE = env("JOIN_RATE_MODE", "salted_hash")  # "salted_hash" | "global"  (see docs/adr/002)
+JOIN_RATE_MODE = env("JOIN_RATE_MODE", "global")  # "salted_hash" | "global"  (see docs/adr/002)
 JOIN_RATE = env("JOIN_RATE", "10/hour")                # per hashed identifier and act
 JOIN_GLOBAL_RATE = env("JOIN_GLOBAL_RATE", "600/hour")  # used when JOIN_RATE_MODE == "global"
+JOIN_TRUSTED_PROXY_COUNT = int(env("JOIN_TRUSTED_PROXY_COUNT", "0"))
+if JOIN_TRUSTED_PROXY_COUNT < 0:
+    raise ValueError("JOIN_TRUSTED_PROXY_COUNT must not be negative")
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],

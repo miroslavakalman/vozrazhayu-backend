@@ -8,7 +8,7 @@ from apps.engagement.models import JoinCounter
 
 from .models import Act
 from .serializers import PublishedActSerializer
-from .throttling import JoinThrottle
+from .throttling import JoinBurstThrottle, JoinThrottle
 
 
 class ActViewSet(ReadOnlyModelViewSet):
@@ -21,7 +21,7 @@ class ActViewSet(ReadOnlyModelViewSet):
     def get_queryset(self):
         return Act.objects.filter(stage=Act.StageChoices.PUBLISHED).order_by("-published_at")
 
-    @action(detail=True, methods=["post"], throttle_classes=[JoinThrottle])
+    @action(detail=True, methods=["post"], throttle_classes=[JoinBurstThrottle, JoinThrottle])
     def join(self, request, slug=None):
         """Anonymous "Присоединиться": a signal in the counter, not an official appeal. No body, no cookies."""
         act = self.get_object()

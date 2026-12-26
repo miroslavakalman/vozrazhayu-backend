@@ -2,8 +2,31 @@ import hashlib
 import hmac
 
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import BaseThrottle, SimpleRateThrottle
+
+
+def _client_address(request):
+    remote_addr = request.META.get("REMOTE_ADDR", "")
+    trusted_proxy_count = settings.JOIN_TRUSTED_PROXY_COUNT
+    if trusted_proxy_count == 0:
+        return remote_addr
+
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    addresses = [address.strip() for address in forwarded.split(",") if address.strip()]
+    if len(addresses) < trusted_proxy_count:
+        return remote_addr
+    return addresses[-trusted_proxy_count]
+
+
+def _daily_identifier(request):
+    day = timezone.now().strftime("%Y%m%d")
+    return hmac.new(
+        (settings.SECRET_KEY + day).encode(),
+        _client_address(request).encode(),
+        hashlib.sha256,
+    ).hexdigest()[:32]
 
 
 class JoinThrottle(SimpleRateThrottle):
@@ -22,12 +45,31 @@ class JoinThrottle(SimpleRateThrottle):
             return settings.JOIN_GLOBAL_RATE
         return settings.JOIN_RATE
 
+    def get_ident(self, request):
+        return _client_address(request)
+
     def get_cache_key(self, request, view):
         slug = view.kwargs.get("slug", "")
         if settings.JOIN_RATE_MODE == "global":
             ident = "all"
         else:
-            day = timezone.now().strftime("%Y%m%d")
-            ident = hmac.new((settings.SECRET_KEY + day).encode(), self.get_ident(request).encode(),
-                             hashlib.sha256).hexdigest()[:32]
+            ident = _daily_identifier(request)
         return self.cache_format % {"scope": self.scope, "ident": f"{ident}:{slug}"}
+
+
+class JoinBurstThrottle(BaseThrottle):
+    """Atomically reject rapid duplicate joins without storing a network address."""
+
+    duration = 5
+
+    def allow_request(self, request, view):
+        if settings.JOIN_RATE_MODE == "global":
+            return True
+
+        slug = view.kwargs.get("slug", "")
+        identifier = _daily_identifier(request)
+        key = f"join-burst:{identifier}:{slug}"
+        return cache.add(key, True, timeout=self.duration)
+
+    def wait(self):
+        return self.duration
